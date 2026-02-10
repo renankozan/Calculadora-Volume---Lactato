@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Intervenção - Lactato</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f4f7f6; padding: 20px; display: flex; justify-content: center; }
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 500px; width: 100%; }
+        h2 { color: #2c3e50; text-align: center; margin-bottom: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #27ae60; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; margin-top: 20px; }
+        button:hover { background: #219150; }
+        #resultado { margin-top: 20px; padding: 15px; border-radius: 4px; display: none; text-align: center; }
+        .sucesso { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Calculadora de Volume (mL/kg)</h2>
+    <div class="grid">
+        <div>
+            <label>1º Lactato (Admissão)</label>
+            <input type="number" id="lac1" step="0.1" value="4.0">
+        </div>
+        <div>
+            <label>2º Lactato (Alvo/Meta)</label>
+            <input type="number" id="lac2" step="0.1" value="3.2">
+        </div>
+        <div>
+            <label>Meta Variação % (ex: -20)</label>
+            <input type="number" id="meta_var" step="0.1" value="-20">
+        </div>
+        <div>
+            <label>Peso (kg)</label>
+            <input type="number" id="peso" step="0.1" value="70">
+        </div>
+
+        <div>
+            <label>Neoplasia/Imunossup.</label>
+            <select id="neoplasia"><option value="0">Não</option><option value="1">Sim</option></select>
+        </div>
+        <div>
+            <label>Cirrose</label>
+            <select id="cirrose"><option value="0">Não</option><option value="1">Sim</option></select>
+        </div>
+        <div>
+            <label>Nefropatia</label>
+            <select id="nefropatia"><option value="0">Não</option><option value="1">Sim</option></select>
+        </div>
+        <div>
+            <label>Diabetes (DM)</label>
+            <select id="dm"><option value="0">Não</option><option value="1">Sim</option></select>
+        </div>
+
+        <div>
+            <label>Aminas na 1ª Hora?</label>
+            <select id="aminas"><option value="0">Não</option><option value="1">Sim</option><option value="2">A</option></select>
+        </div>
+        <div>
+            <label>Localização</label>
+            <select id="local">
+                <option value="1">PA</option><option value="2">CTI</option><option value="3">Unidade</option><option value="4">CCV</option>
+            </select>
+        </div>
+        <div>
+            <label>Idade (anos)</label>
+            <input type="number" id="idade" value="60">
+        </div>
+        <div>
+            <label>Desfecho Previsto</label>
+            <select id="desfecho"><option value="1">Alta</option><option value="0">Óbito</option></select>
+        </div>
+    </div>
+
+    <button onclick="calcular()">Calcular Intervenção</button>
+
+    <div id="resultado" class="sucesso"></div>
+</div>
+
+<script>
+function calcular() {
+    // Coeficientes da Planilha
+    const b0 = -4.2848728744677622;
+    const c = {
+        lac2: 11.166249994000051,
+        lac1: -10.103163243830821,
+        neoplasia: 3.588247333666835,
+        cirrose: 4.0786974927786313,
+        nefropatia: 2.06277099325567,
+        aminas: 2.0524714556407111,
+        desfecho: -2.635760739996738,
+        sexo: 1.346889806040088, // Assumindo masculino como padrão
+        dm: -1.3049630581465581,
+        cardio: -0.88516856062513216,
+        local: -0.154175771541204,
+        vol_ml_kg: -0.567300931096284,
+        idade: -0.038066228448772207,
+        tempo: -0.01183574376850139,
+        peso: -0.04897329424678673
+    };
+
+    // Captura de valores do formulário
+    const inputs = {
+        meta: parseFloat(document.getElementById('meta_var').value),
+        lac2: parseFloat(document.getElementById('lac2').value),
+        lac1: parseFloat(document.getElementById('lac1').value),
+        peso: parseFloat(document.getElementById('peso').value),
+        neoplasia: parseInt(document.getElementById('neoplasia').value),
+        cirrose: parseInt(document.getElementById('cirrose').value),
+        nefropatia: parseInt(document.getElementById('nefropatia').value),
+        dm: parseInt(document.getElementById('dm').value),
+        aminas: parseInt(document.getElementById('aminas').value),
+        local: parseInt(document.getElementById('local').value),
+        idade: parseInt(document.getElementById('idade').value),
+        desfecho: parseInt(document.getElementById('desfecho').value)
+    };
+
+    // Soma dos fatores (Valores fixos + Coeficientes)
+    let somaFatores = (inputs.lac2 * c.lac2) + (inputs.lac1 * c.lac1) + 
+                     (inputs.neoplasia * c.neoplasia) + (inputs.cirrose * c.cirrose) +
+                     (inputs.nefropatia * c.nefropatia) + (inputs.aminas * c.aminas) +
+                     (inputs.desfecho * c.desfecho) + (inputs.dm * c.dm) +
+                     (inputs.local * c.local) + (inputs.idade * c.idade) +
+                     (inputs.peso * c.peso) + (1 * c.sexo); // Fixo sexo Masc
+
+    // Isolando o Volume mL/kg
+    let numerador = inputs.meta - b0 - somaFatores;
+    let vol_result = numerador / c.vol_ml_kg;
+    let vol_total = vol_result * inputs.peso;
+
+    // Mostrar resultado
+    const resDiv = document.getElementById('resultado');
+    resDiv.style.display = 'block';
+    resDiv.innerHTML = `<strong>Volume Sugerido:</strong><br>
+                        ${vol_result.toFixed(2)} mL/kg<br>
+                        <strong>Total: ${vol_total.toFixed(0)} mL</strong>`;
+}
+</script>
+
+</body>
+</html>
